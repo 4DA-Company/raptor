@@ -1,0 +1,39 @@
+# Architecture & Boot (x86_64)
+CONFIG_64BIT=y
+CONFIG_X86_64=y
+CONFIG_SMP=y
+CONFIG_PRINTK=y
+CONFIG_BINFMT_ELF=y
+CONFIG_EXEC_ELF=y
+
+# RAM-only initramfs support
+CONFIG_BLK_DEV_INITRD=y
+CONFIG_RD_GZIP=y
+CONFIG_DEVTMPFS=y
+CONFIG_DEVTMPFS_MOUNT=y
+CONFIG_PROC_FS=y
+CONFIG_SYSFS=y
+
+# Minimal serial console for QEMU (-nographic)
+CONFIG_TTY=y
+CONFIG_SERIAL_8250=y
+CONFIG_SERIAL_8250_CONSOLE=y
+
+# Networking (loopback + virtio-net for future TDPnet/WS IPC)
+CONFIG_NET=y
+CONFIG_INET=y
+CONFIG_UNIX=y
+CONFIG_VIRTIO=y
+CONFIG_VIRTIO_PCI=y
+CONFIG_VIRTIO_NET=y
+
+# Hard Restrictions: NO disks, NO filesystems, NO loadable modules
+# CONFIG_MODULES is not set
+# CONFIG_BLOCK is not set
+# CONFIG_ATA is not set
+# CONFIG_NVME_CORE is not set
+# CONFIG_EXT4_FS is not set
+# CONFIG_BTRFS_FS is not set
+# CONFIG_XFS_FS is not set
+# CONFIG_SOUND is not set
+# CONFIG_DRM is not set

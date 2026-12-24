@@ -1,0 +1,11 @@
+[package]
+name = "raptord"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+raptor-ir = { path = "../raptor-ir" }
+raptor-verify = { path = "../raptor-verify" }
+raptor-engine = { path = "../raptor-engine" }
+raptor-pipes = { path = "../raptor-pipes" }
+thiserror.workspace = true
