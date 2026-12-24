@@ -1,0 +1,4 @@
+[package]
+name = "raptor-ir"
+version.workspace = true
+edition.workspace = true

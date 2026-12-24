@@ -1,0 +1,8 @@
+[package]
+name = "raptor-pipes"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+raptor-ir = { path = "../raptor-ir" }
+raptor-engine = { path = "../raptor-engine" }

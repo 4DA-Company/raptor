@@ -1,0 +1,21 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/raptor-ir",
+    "crates/raptor-verify",
+    "crates/raptor-engine",
+    # Ready for next steps:
+    # "crates/raptor-pipes",
+    # "crates/raptor-codec",
+    # "crates/raptord",
+    # "crates/raptor-init",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+authors = ["4DA / TDPnet <samuel@tdpnet.se>"]
+license = "MIT OR Apache-2.0"
+
+[workspace.dependencies]
+thiserror = "2.0"
