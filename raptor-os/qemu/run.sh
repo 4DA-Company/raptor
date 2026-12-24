@@ -12,3 +12,7 @@ exec qemu-system-x86_64 \
   -smp 2 \
   -nographic \
   -no-reboot
+
+# port forwards
+-netdev user,id=net0,hostfwd=tcp::9000-:9000,hostfwd=udp::9001-:9001 \
+-device virtio-net-pci,netdev=net0

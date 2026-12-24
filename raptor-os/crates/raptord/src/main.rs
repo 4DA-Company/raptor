@@ -7,6 +7,10 @@ use raptord::RaptorDaemon;
 use std::collections::HashMap;
 use std::sync::Arc;
 
+use raptord::net::{
+    run_udp_server, run_udp_telemetry_server, run_ws_server, run_ws_telemetry_server,
+};
+
 #[tokio::main]
 async fn main() {
     let mut daemon = RaptorDaemon::new(2);
@@ -79,6 +83,22 @@ async fn main() {
     let ws_daemon = Arc::clone(&daemon);
     let udp_daemon = Arc::clone(&daemon);
 
+    let tel_udp_daemon = Arc::clone(&daemon);
+    let tel_ws_daemon = Arc::clone(&daemon);
+    let rated_watts = 65u64;
+
+    let tel_udp_task = tokio::spawn(async move {
+        if let Err(e) = run_udp_telemetry_server("0.0.0.0:9002", tel_udp_daemon, rated_watts).await {
+            eprintln!("[raptord] UDP telemetry error: {e}");
+        }
+    });
+
+    let tel_ws_task = tokio::spawn(async move {
+        if let Err(e) = run_ws_telemetry_server("0.0.0.0:9003", tel_ws_daemon, rated_watts).await {
+            eprintln!("[raptord] WS telemetry error: {e}");
+        }
+    });
+
     let ws_task = tokio::spawn(async move {
         if let Err(e) = run_ws_server("0.0.0.0:9000", ws_daemon).await {
             eprintln!("[raptord] WS server error: {e}");
@@ -91,5 +111,6 @@ async fn main() {
         }
     });
 
-    let _ = tokio::join!(ws_task, udp_task);
+    let _ = tokio::join!(ws_task, udp_task, tel_udp_task, tel_ws_task);        
+
 }

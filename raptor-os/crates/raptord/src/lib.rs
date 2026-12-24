@@ -5,6 +5,7 @@
 //! - Zero standing per-pipeline threads, zero JSON, zero floating point.
 
 pub mod net;
+pub mod telemetry;
 
 use raptor_engine::{Engine, FlowEvent, Packet, Pipe, PipeError};
 use raptor_ir::{NodeId, PipelineIr};
