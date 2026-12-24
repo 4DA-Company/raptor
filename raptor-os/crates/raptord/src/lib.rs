@@ -4,6 +4,8 @@
 //!   using a strict priority queue (Critical > High > Normal > Low).
 //! - Zero standing per-pipeline threads, zero JSON, zero floating point.
 
+pub mod net;
+
 use raptor_engine::{Engine, FlowEvent, Packet, Pipe, PipeError};
 use raptor_ir::{NodeId, PipelineIr};
 use raptor_verify::{verify_pipeline, VerifyError};
