@@ -7,6 +7,18 @@ use raptord::RaptorDaemon;
 use std::collections::HashMap;
 use std::sync::Arc;
 
+use raptord::config::AppConfig;
+use raptord::sp::RaptorSpHandler;
+
+// Inside #[tokio::main] async fn main(), after `let daemon = Arc::new(daemon);`:
+let sp_config = AppConfig::default();
+let sp_handler = RaptorSpHandler::new(sp_config, Arc::clone(&daemon));
+let sp_task = tokio::spawn(async move {
+    if let Err(e) = sp_handler.connect().await {
+        eprintln!("[tdpnet-sp] connect error: {e}");
+    }
+});
+
 use raptord::net::{
     run_udp_server, run_udp_telemetry_server, run_ws_server, run_ws_telemetry_server,
 };
@@ -111,6 +123,6 @@ async fn main() {
         }
     });
 
-    let _ = tokio::join!(ws_task, udp_task, tel_udp_task, tel_ws_task);        
+    let _ = tokio::join!(ws_task, udp_task, tel_udp_task, tel_ws_task, sp_task);
 
 }

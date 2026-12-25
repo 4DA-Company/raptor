@@ -7,6 +7,10 @@
 pub mod net;
 pub mod telemetry;
 
+pub mod config;
+pub mod sp;
+pub mod system;
+
 use raptor_engine::{Engine, FlowEvent, Packet, Pipe, PipeError};
 use raptor_ir::{NodeId, PipelineIr};
 use raptor_verify::{verify_pipeline, VerifyError};

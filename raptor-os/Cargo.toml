@@ -1,14 +1,13 @@
 [workspace]
 resolver = "2"
 members = [
-    "crates/raptor-ir",
+"crates/raptor-ir",
     "crates/raptor-verify",
     "crates/raptor-engine",
-    # Ready for next steps:
-    # "crates/raptor-pipes",
-    # "crates/raptor-codec",
-    # "crates/raptord",
-    # "crates/raptor-init",
+    "crates/raptor-pipes",
+    "crates/maya",
+    "crates/raptord",
+    "crates/raptor-init"    
 ]
 
 [workspace.package]

@@ -15,3 +15,7 @@ tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "sync"]
 tokio-tungstenite = "0.24"
 futures-util = "0.3"
 serde_json = "1"
+
+maya = { path = "../maya" }
+async-trait = "0.1"
+serde = { version = "1", features = ["derive"] }
