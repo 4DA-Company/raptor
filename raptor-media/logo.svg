@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="Raptor OS Eyes Logo">
+  <rect width="256" height="256" fill="#020617" />
+
+  
+  <g>
+    
+    <path d="M28 106 L58 84 L92 100 L118 132 L106 144 L94 128 L52 108 Z" fill="#0f172a" />
+    <path d="M36 124 L56 148 L88 150 L108 164 L104 146 L72 138 Z" fill="#0f172a" />
+    
+    <path d="M48 88 L72 106 L64 112 L44 92 Z" fill="#22c55e" />
+    <path d="M84 118 L114 134 L104 142 L80 124 Z" fill="#22c55e" />
+    
+    <path d="M58 118 C72 114 90 122 96 138 C82 146 64 142 58 128 Z" fill="#22c55e" />
+    
+    <path d="M77 119 C81 127 81 135 77 142 C74 135 74 127 77 119 Z" fill="#020617" />
+    
+    <path d="M48 148 L72 156 L68 160 L44 152 Z" fill="#10b981" />
+  </g>
+
+  
+  <g transform="translate(256, 0) scale(-1, 1)">
+    
+    <path d="M28 106 L58 84 L92 100 L118 132 L106 144 L94 128 L52 108 Z" fill="#0f172a" />
+    <path d="M36 124 L56 148 L88 150 L108 164 L104 146 L72 138 Z" fill="#0f172a" />
+    
+    <path d="M48 88 L72 106 L64 112 L44 92 Z" fill="#22c55e" />
+    <path d="M84 118 L114 134 L104 142 L80 124 Z" fill="#22c55e" />
+    
+    <path d="M58 118 C72 114 90 122 96 138 C82 146 64 142 58 128 Z" fill="#22c55e" />
+    
+    <path d="M77 119 C81 127 81 135 77 142 C74 135 74 127 77 119 Z" fill="#020617" />
+    
+    <path d="M48 148 L72 156 L68 160 L44 152 Z" fill="#10b981" />
+  </g>
+</svg>
