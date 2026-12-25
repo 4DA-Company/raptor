@@ -1,235 +1,398 @@
+class RaptorParser {
+  // ── Virtual Hooks (override in subclasses) ────────────────────────────────
 
-function tokenizeRaptor(src) {
-  const tokens = [];
-  let i = 0;
+  onMeta(meta, _context) {
+    return meta;
+  }
 
-  while (i < src.length) {
-    const ch = src[i];
+  onStates(states, _context) {
+    return states;
+  }
 
-    if (/\s/.test(ch)) { i++; continue; }
-    if (ch === "#" || (ch === "/" && src[i + 1] === "/")) {
-      while (i < src.length && src[i] !== "\n") i++;
-      continue;
-    }
+  onInterfaces(interfaces, _context) {
+    return interfaces;
+  }
 
-    if ("()[],:".includes(ch)) {
-      tokens.push({ type: "PUNCT", value: ch });
-      i++;
-      continue;
-    }
+  onContracts(contracts, _context) {
+    return contracts;
+  }
 
-    if (ch === "-") {
-      if (/[0-9]/.test(src[i + 1])) {
-        let num = "-";
-        i++;
-        while (i < src.length && /[0-9.]/.test(src[i])) num += src[i++];
-        tokens.push({ type: "NUMBER", value: Number(num) });
-      } else {
-        tokens.push({ type: "IDENT", value: "-" });
-        i++;
-      }
-      continue;
-    }
+  onNode(node, _context) {
+    return node;
+  }
 
-    if (ch === '"') {
-      let str = "";
-      i++;
-      while (i < src.length && src[i] !== '"') {
-        if (src[i] === "\\" && i + 1 < src.length) i++;
-        str += src[i++];
-      }
-      if (src[i] !== '"') throw new SyntaxError("Unterminated string in Raptor source.");
-      i++;
-      tokens.push({ type: "STRING", value: str });
-      continue;
-    }
+  onLink(link, _context) {
+    return link;
+  }
 
-    if (/[0-9]/.test(ch)) {
-      // Unquoted ISO date literal (e.g. 2026-12-18)
-      const dateMatch = src.slice(i).match(/^\d{4}-\d{2}-\d{2}\b/);
-      if (dateMatch) {
-        tokens.push({ type: "STRING", value: dateMatch[0] });
-        i += dateMatch[0].length;
+  onValidate(topology) {
+    return this.validateContracts(topology);
+  }
+
+  // ── Public API ────────────────────────────────────────────────────────────
+
+  parse(src) {
+    this.tokens = this.tokenize(src);
+    this.pos = 0;
+    const topology = this.parseTopology();
+    return this.onValidate(topology).valid ? topology : topology;
+  }
+
+  tokenize(src) {
+    const tokens = [];
+    let i = 0;
+
+    while (i < src.length) {
+      const ch = src[i];
+
+      if (/\s/.test(ch)) { i++; continue; }
+      if (ch === "#" || (ch === "/" && src[i + 1] === "/")) {
+        while (i < src.length && src[i] !== "\n") i++;
         continue;
       }
 
-      let num = "";
-      while (i < src.length && /[0-9.]/.test(src[i])) num += src[i++];
-      tokens.push({ type: "NUMBER", value: Number(num) });
-      continue;
+      if ("()[]{},:".includes(ch)) {
+        tokens.push({ type: "PUNCT", value: ch });
+        i++;
+        continue;
+      }
+
+      if (ch === "+" || ch === "*") {
+        tokens.push({ type: "IDENT", value: ch });
+        i++;
+        continue;
+      }
+
+      if (ch === "-") {
+        if (/[0-9]/.test(src[i + 1])) {
+          let num = "-";
+          i++;
+          while (i < src.length && /[0-9.]/.test(src[i])) num += src[i++];
+          tokens.push({ type: "NUMBER", value: Number(num) });
+        } else {
+          tokens.push({ type: "IDENT", value: "-" });
+          i++;
+        }
+        continue;
+      }
+
+      if (ch === '"') {
+        let str = "";
+        i++;
+        while (i < src.length && src[i] !== '"') {
+          if (src[i] === "\\" && i + 1 < src.length) i++;
+          str += src[i++];
+        }
+        if (src[i] !== '"') throw new SyntaxError("Unterminated string in Raptor source.");
+        i++;
+        tokens.push({ type: "STRING", value: str });
+        continue;
+      }
+
+      if (/[0-9]/.test(ch)) {
+        const dateMatch = src.slice(i).match(/^\d{4}-\d{2}-\d{2}\b/);
+        if (dateMatch) {
+          tokens.push({ type: "STRING", value: dateMatch[0] });
+          i += dateMatch[0].length;
+          continue;
+        }
+
+        let num = "";
+        while (i < src.length && /[0-9.]/.test(src[i])) num += src[i++];
+        tokens.push({ type: "NUMBER", value: Number(num) });
+        continue;
+      }
+
+      if (/[A-Za-z_]/.test(ch)) {
+        let id = "";
+        while (i < src.length && /[A-Za-z0-9_]/.test(src[i])) id += src[i++];
+        tokens.push({ type: "IDENT", value: id });
+        continue;
+      }
+
+      throw new SyntaxError(`Unexpected character "${ch}" at index ${i}`);
     }
 
-    if (/[A-Za-z_]/.test(ch)) {
-      let id = "";
-      while (i < src.length && /[A-Za-z0-9_]/.test(src[i])) id += src[i++];
-      tokens.push({ type: "IDENT", value: id });
-      continue;
-    }
-
-    throw new SyntaxError(`Unexpected character "${ch}" at index ${i}`);
+    return tokens;
   }
 
-  return tokens;
-}
+  // ── Token Helpers ─────────────────────────────────────────────────────────
 
-function parseRaptor(src) {
-  const tokens = tokenizeRaptor(src);
-  let pos = 0;
+  peek(offset = 0) {
+    return this.tokens[this.pos + offset];
+  }
 
-  const peek = (offset = 0) => tokens[pos + offset];
-  const next = () => tokens[pos++];
-  const expect = (value) => {
-    const tok = next();
+  next() {
+    return this.tokens[this.pos++];
+  }
+
+  expect(value) {
+    const tok = this.next();
     if (!tok || tok.value !== value) {
       throw new SyntaxError(`Expected "${value}", got ${tok ? `"${tok.value}"` : "EOF"}`);
     }
     return tok;
-  };
+  }
 
-  const normalizeKey = (tok) => {
+  normalizeKey(tok) {
     if (tok.value === "t") return "true";
     if (tok.value === "f") return "false";
     return String(tok.value);
-  };
+  }
 
-  function parseValue() {
-    const tok = peek();
+  // ── Recursive-Descent Grammar ─────────────────────────────────────────────
+
+  parseObjectBlock() {
+    this.expect("{");
+    const obj = {};
+    while (this.peek() && this.peek().value !== "}") {
+      const key = String(this.next().value);
+      this.expect(":");
+      obj[key] = this.parseValue();
+      if (this.peek()?.value === ",") this.next();
+    }
+    this.expect("}");
+    return obj;
+  }
+
+  parseValue() {
+    const tok = this.peek();
     if (!tok) throw new SyntaxError("Unexpected EOF while parsing value.");
 
     if (tok.type === "NUMBER" || tok.type === "STRING") {
-      return next().value;
+      return this.next().value;
     }
     if (tok.type === "IDENT") {
-      const v = next().value;
+      const v = this.next().value;
       if (v === "t" || v === "true") return true;
       if (v === "f" || v === "false") return false;
       if (v === "null") return null;
       return v;
     }
     if (tok.value === "[") {
-      next();
+      this.next();
       const arr = [];
-      while (peek() && peek().value !== "]") {
-        arr.push(parseValue());
-        if (peek()?.value === ",") next();
+      while (this.peek() && this.peek().value !== "]") {
+        arr.push(this.parseValue());
+        if (this.peek()?.value === ",") this.next();
       }
-      expect("]");
+      this.expect("]");
       return arr;
+    }
+    if (tok.value === "{") {
+      return this.parseObjectBlock();
     }
     if (tok.value === "(") {
       if (
-        (peek(1)?.value === "m" || peek(1)?.value === "o" || peek(1)?.value === "-") &&
-        peek(2)?.value === ":"
+        ["m", "i", "c", "o", "-"].includes(this.peek(1)?.value) &&
+        this.peek(2)?.value === ":"
       ) {
-        return parseTopology();
+        return this.parseTopology();
       }
-      return parseDataBlock();
+      return this.parseDataBlock();
     }
 
     throw new SyntaxError(`Unexpected token "${tok.value}"`);
   }
 
-  function parseDataBlock() {
-    expect("(");
-    if (peek()?.value === ")") {
-      next();
-      return {};
+  parseDataBlock() {
+    this.expect("(");
+    if (this.peek()?.value === ")") {
+      this.next();
+      return [];
     }
 
-    if (peek(1)?.value === ":") {
+    // Named map (used by m: and c:)
+    if (this.peek(1)?.value === ":") {
       const obj = {};
-      while (peek() && peek().value !== ")") {
-        const key = next().value;
-        expect(":");
-        obj[key] = parseValue();
-        if (peek()?.value === ",") next();
+      while (this.peek() && this.peek().value !== ")") {
+        const key = String(this.next().value);
+        this.expect(":");
+        obj[key] = this.parseValue();
+        if (this.peek()?.value === ",") this.next();
       }
-      expect(")");
+      this.expect(")");
       return obj;
     }
 
+    // Positional tuple (always an array)
     const items = [];
-    while (peek() && peek().value !== ")") {
-      items.push(parseValue());
-      if (peek()?.value === ",") next();
+    while (this.peek() && this.peek().value !== ")") {
+      items.push(this.parseValue());
+      if (this.peek()?.value === ",") this.next();
     }
-    expect(")");
-    return items.length === 1 ? items[0] : items;
+    this.expect(")");
+    return items;
   }
 
-  function parseNode() {
-    expect("(");
-    const id = next().value;
-    expect(",");
-    const type = next().value;
-    let data = {};
-    if (peek()?.value === ",") {
-      next();
-      data = parseValue();
+  parseNode() {
+    this.expect("(");
+    const id = this.next().value;
+    this.expect(",");
+    const type = this.next().value;
+    let data = [];
+    if (this.peek()?.value === ",") {
+      this.next();
+      data = this.parseValue();
     }
-    expect(")");
+    this.expect(")");
     return { id, type, data };
   }
 
-  function parseLink() {
-    expect("(");
-    const source = next().value;
-    expect(",");
+  parseLink() {
+    this.expect("(");
+    const source = this.next().value;
+    this.expect(",");
 
     let link;
-    if (peek()?.value === "(") {
-      next();
-      const route = {};
-      while (peek() && peek().value !== ")") {
-        const keyTok = next();
-        expect(":");
-        const target = next().value;
-        route[normalizeKey(keyTok)] = target;
-        if (peek()?.value === ",") next();
+    if (this.peek()?.value === "(") {
+      this.next();
+      if (this.peek(1)?.value === ":") {
+        const route = {};
+        while (this.peek() && this.peek().value !== ")") {
+          const keyTok = this.next();
+          this.expect(":");
+          const target = this.next().value;
+          route[this.normalizeKey(keyTok)] = target;
+          if (this.peek()?.value === ",") this.next();
+        }
+        this.expect(")");
+        link = { source, route };
+      } else {
+        const route = [];
+        while (this.peek() && this.peek().value !== ")") {
+          route.push(this.next().value);
+          if (this.peek()?.value === ",") this.next();
+        }
+        this.expect(")");
+        link = { source, route };
       }
-      expect(")");
-      link = { source, route };
     } else {
-      const target = next().value;
+      const target = this.next().value;
       link = { source, target };
     }
 
-    expect(")");
+    this.expect(")");
     return link;
   }
 
-  function parseTopology() {
-    expect("(");
+  parseTopology() {
+    this.expect("(");
     let meta = {};
+    let interfaces = [];
+    let contracts = {};
     const nodes = [];
     const links = [];
 
-    while (peek() && peek().value !== ")") {
-      const section = next().value;
-      expect(":");
+    while (this.peek() && this.peek().value !== ")") {
+      const section = this.next().value;
+      this.expect(":");
 
       if (section === "m") {
-        meta = parseValue();
+        meta = this.parseValue();
+      } else if (section === "i") {
+        interfaces = this.parseValue();
+      } else if (section === "c") {
+        const val = this.parseDataBlock();
+        contracts = Array.isArray(val) && val.length === 0 ? {} : val;
       } else if (section === "o" || section === "-") {
-        expect("[");
-        while (peek() && peek().value !== "]") {
-          if (section === "o") nodes.push(parseNode());
-          else links.push(parseLink());
-          if (peek()?.value === ",") next();
+        this.expect("[");
+        while (this.peek() && this.peek().value !== "]") {
+          if (section === "o") nodes.push(this.parseNode());
+          else links.push(this.parseLink());
+          if (this.peek()?.value === ",") this.next();
         }
-        expect("]");
+        this.expect("]");
       } else {
         throw new SyntaxError(`Unknown Raptor section "${section}:"`);
       }
 
-      if (peek()?.value === ",") next();
+      if (this.peek()?.value === ",") this.next();
     }
 
-    expect(")");
-    return { meta, nodes, links };
+    this.expect(")");
+
+    // Build default positional state slots
+    const defaultStates = meta.states && typeof meta.states === "object" ? { ...meta.states } : {};
+    const maxSlots = nodes.reduce(
+      (max, n) => Math.max(max, Array.isArray(n.data) ? n.data.length : 0),
+      0
+    );
+    for (let s = 0; s < maxSlots; s++) {
+      const key = String(s);
+      if (!Array.isArray(defaultStates[key])) defaultStates[key] = [];
+    }
+
+    const context = { meta, interfaces, contracts, nodes, links };
+    const mappedInterfaces = this.onInterfaces(interfaces, context);
+    const mappedContracts = this.onContracts(contracts, context);
+    const mappedNodes = nodes.map((n) => this.onNode(n, context));
+    const mappedLinks = links.map((l) => this.onLink(l, context));
+    const mappedMeta = this.onMeta({ ...meta, states: this.onStates(defaultStates, context) }, context);
+
+    return {
+      meta: mappedMeta,
+      interfaces: mappedInterfaces,
+      contracts: mappedContracts,
+      nodes: mappedNodes,
+      links: mappedLinks
+    };
   }
 
-  return parseTopology();
+  // ── Contract Validation ───────────────────────────────────────────────────
+
+  getContractForType(contracts, type) {
+    if (!contracts) return null;
+    const key = String(type);
+    return contracts[key] ?? contracts["*"] ?? null;
+  }
+
+  canConnect(sourceType, targetType, contracts) {
+    if (!contracts || Object.keys(contracts).length === 0) return { ok: true };
+    const srcContract = this.getContractForType(contracts, sourceType);
+    const dstContract = this.getContractForType(contracts, targetType);
+    if (!srcContract || !dstContract) return { ok: true };
+
+    const image = Array.isArray(srcContract.x) ? srcContract.x : [];
+    const domain = Array.isArray(dstContract["+"]) ? dstContract["+"] : [];
+
+    const shared = image.filter((iface) => domain.includes(iface));
+    if (shared.length > 0) {
+      return { ok: true, interfaces: shared };
+    }
+
+    return {
+      ok: false,
+      reason: `Type ${sourceType} image [${image.join(", ")}] is incompatible with type ${targetType} domain [${domain.join(", ")}].`
+    };
+  }
+
+  validateContracts(topology) {
+    const nodesById = new Map((topology.nodes || []).map((n) => [String(n.id), n]));
+    const contracts = topology.contracts || {};
+    const errors = [];
+
+    for (const link of topology.links || []) {
+      const srcNode = nodesById.get(String(link.source));
+      if (!srcNode) continue;
+
+      const targets = link.target !== undefined
+        ? [link.target]
+        : Object.values(link.route || {});
+
+      for (const targetId of targets) {
+        const dstNode = nodesById.get(String(targetId));
+        if (!dstNode) continue;
+
+        const check = this.canConnect(srcNode.type, dstNode.type, contracts);
+        if (!check.ok) {
+          errors.push(`Link ${link.source} -> ${targetId}: ${check.reason}`);
+        }
+      }
+    }
+
+    return { valid: errors.length === 0, errors };
+  }
 }
 
-module.exports = { parseRaptor, tokenizeRaptor };
+module.exports = { RaptorParser };

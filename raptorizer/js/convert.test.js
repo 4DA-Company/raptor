@@ -1,7 +1,19 @@
-const { parseRaptor } = require('./raptor');
+const { RaptorParser } = require("./raptor");
+const fs = require('fs')
 
-const path = process.argv[2];
-const source = require('fs').readFileSync(path || './linear.rp', {encoding: 'utf-8'})
+class AppRaptorParser extends RaptorParser {
+  onStates(states) {
+    return {
+      ...states,
+      "0": ["step","2", "delta"],
+      "1": ["limit","t"]
+    };
+  }
+}
 
-const topology = parseRaptor(source);
+const parser = new AppRaptorParser();
+
+const src = fs.readFileSync('./hello.rp', {encoding: 'utf-8'})
+const topology = parser.parse(src);
+
 console.log(JSON.stringify(topology))
